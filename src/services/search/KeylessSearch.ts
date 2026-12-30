@@ -9,7 +9,7 @@ const SEARX_INSTANCES = [
 function cleanHtml(value: string): string {
   return value.replace(/<[^>]*>/g, ' ').replace(/&amp;/g, '&')
     .replace(/&quot;/g, '"').replace(/&#39;|&#x27;/g, "'")
-    .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&#(d+);/g, (_, n) => String.fromCharCode(Number(n)))
+    .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&#(\\d+);/g, (_, n) => String.fromCharCode(Number(n)))
     .replace(/\s+/g, ' ').trim();
 }
 
@@ -81,12 +81,14 @@ function readRpcPayload(raw: string): any {
 async function youMcpSearch(query: string): Promise<SearchResponse> {
   const endpoint = 'https://api.you.com/mcp/free';
   let sessionId = '';
+  let initialized = false;
   const post = async (body: any) => {
     const headers: Record<string, string> = {
       Accept: 'application/json, text/event-stream',
       'Content-Type': 'application/json',
     };
     if (sessionId) headers['MCP-Session-Id'] = sessionId;
+    if (initialized) headers['MCP-Protocol-Version'] = '2025-03-26';
     const response = await fetch(endpoint, {method: 'POST', headers, body: JSON.stringify(body)});
     if (!response.ok) throw new Error('You.com MCP request failed (' + response.status + ').');
     const sid = response.headers.get('MCP-Session-Id');
@@ -100,6 +102,7 @@ async function youMcpSearch(query: string): Promise<SearchResponse> {
     jsonrpc: '2.0', id: 1, method: 'initialize',
     params: {protocolVersion: '2025-03-26', capabilities: {}, clientInfo: {name: 'Go-AI', version: '1.0.0'}},
   });
+  initialized = true;
   await post({jsonrpc: '2.0', method: 'notifications/initialized', params: {}});
   const listed = await post({jsonrpc: '2.0', id: 2, method: 'tools/list', params: {}});
   const tools = listed?.result?.tools ?? [];
