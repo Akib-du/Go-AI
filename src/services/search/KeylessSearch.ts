@@ -9,7 +9,7 @@ const SEARX_INSTANCES = [
 function cleanHtml(value: string): string {
   return value.replace(/<[^>]*>/g, ' ').replace(/&amp;/g, '&')
     .replace(/&quot;/g, '"').replace(/&#39;|&#x27;/g, "'")
-    .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&#(\\d+);/g, (_, n) => String.fromCharCode(Number(n)))
+    .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&#([0-9]+);/g, (_, n) => String.fromCharCode(Number(n)))
     .replace(/\s+/g, ' ').trim();
 }
 
