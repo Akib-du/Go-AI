@@ -6,7 +6,7 @@ import {
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {pick, keepLocalCopy} from '@react-native-documents/picker';
 import {queryNeedsResearch, researchWeb, researchPrompt} from './src/services/search/WebResearch';
-import type {SearchResult} from './src/services/search/types';
+import type {SearchResult, SearchResponse} from './src/services/search/types';
 import {generateLocalReply, isModelLoaded, loadLocalModel, unloadLocalModel, type InferenceSettings} from './src/services/models/LocalModel';
 import {exportAcademicDocument, type ExportFormat} from './src/services/documents/DocumentGenerator';
 import {WEB_SEARCH_NOTICE} from './src/services/search/SearchConsent';
@@ -14,6 +14,11 @@ import {WEB_SEARCH_NOTICE} from './src/services/search/SearchConsent';
 type Message = {role: 'user' | 'assistant'; text: string; sources?: SearchResult[]};
 const DEFAULT_SETTINGS: InferenceSettings = {contextSize: 4096, gpuLayers: 0, temperature: 0.7, maxTokens: 1024};
 const FORMATS: ExportFormat[] = ['pdf', 'docx', 'pptx', 'xlsx'];
+type SearchProvider = SearchResponse['provider'];
+const SEARCH_PROVIDERS: {id: SearchProvider; label: string}[] = [
+  {id: 'you', label: 'You.com'}, {id: 'duckduckgo', label: 'DuckDuckGo'},
+  {id: 'searxng', label: 'SearXNG'}, {id: 'brave', label: 'Brave (API key)'},
+];
 
 export default function App() {
   const [messages, setMessages] = useState<Message[]>([
@@ -23,6 +28,7 @@ export default function App() {
   const [busy, setBusy] = useState(false);
   const [searchEnabled, setSearchEnabled] = useState(true);
   const [apiKey, setApiKey] = useState('');
+  const [searchProvider, setSearchProvider] = useState<SearchProvider>('you');
   const [showSettings, setShowSettings] = useState(false);
   const [modelPath, setModelPath] = useState('');
   const [modelName, setModelName] = useState('');
@@ -32,16 +38,17 @@ export default function App() {
   useEffect(() => {
     (async () => {
       try {
-        const [key, path, name, savedSettings, autoSearch] = await Promise.all([
+        const [key, path, name, savedSettings, autoSearch, savedProvider] = await Promise.all([
           AsyncStorage.getItem('brave_search_key'), AsyncStorage.getItem('gguf_model_path'),
           AsyncStorage.getItem('gguf_model_name'), AsyncStorage.getItem('inference_settings'),
-          AsyncStorage.getItem('auto_web_search'),
+          AsyncStorage.getItem('auto_web_search'), AsyncStorage.getItem('web_search_provider'),
         ]);
         setApiKey(key ?? '');
         setModelPath(path ?? '');
         setModelName(name ?? '');
         if (savedSettings) setSettings({...DEFAULT_SETTINGS, ...JSON.parse(savedSettings)});
         setSearchEnabled(autoSearch !== 'false');
+        if (savedProvider === 'you' || savedProvider === 'duckduckgo' || savedProvider === 'searxng' || savedProvider === 'brave') setSearchProvider(savedProvider);
       } catch {}
     })();
   }, []);
@@ -97,6 +104,7 @@ export default function App() {
 
   async function saveKey() {
     await AsyncStorage.setItem('brave_search_key', apiKey.trim());
+    await AsyncStorage.setItem('web_search_provider', searchProvider);
     await AsyncStorage.setItem('auto_web_search', String(searchEnabled));
     await AsyncStorage.setItem('inference_settings', JSON.stringify(settings));
     setShowSettings(false);
@@ -112,8 +120,8 @@ export default function App() {
     let sources: SearchResult[] = [];
     let webContext = '';
     try {
-      if (searchEnabled && apiKey.trim() && queryNeedsResearch(query)) {
-        const research = await researchWeb(query, apiKey.trim());
+      if (searchEnabled && (searchProvider !== 'brave' || apiKey.trim()) && queryNeedsResearch(query)) {
+        const research = await researchWeb(query, searchProvider, apiKey.trim());
         sources = research.results;
         webContext = researchPrompt(research);
       }
@@ -193,11 +201,19 @@ export default function App() {
           <TextInput value={String(settings.maxTokens)} onChangeText={v => setNumeric('maxTokens', v)} keyboardType="numeric" style={styles.field} />
           <View style={styles.rule} />
           <Text style={styles.panelTitle}>Automatic web research</Text>
+          <Text style={styles.fieldLabel}>Search provider</Text>
+          <View style={styles.providerRow}>
+            {SEARCH_PROVIDERS.map(item => (
+              <Pressable key={item.id} onPress={() => setSearchProvider(item.id)} style={[styles.chip, searchProvider === item.id && styles.chipActive]}>
+                <Text style={[styles.chipText, searchProvider === item.id && styles.chipTextActive]}>{item.label}</Text>
+              </Pressable>
+            ))}
+          </View>
           <Pressable onPress={() => setSearchEnabled(v => !v)} style={[styles.chip, searchEnabled && styles.chipActive]}>
             <Text style={[styles.chipText, searchEnabled && styles.chipTextActive]}>{searchEnabled ? 'Automatic search ON' : 'Automatic search OFF'}</Text>
           </Pressable>
-          <Text style={styles.muted}>Search is triggered for current, recent, news, price, statistics and explicit lookup questions. Brave API key is stored locally.</Text>
-          <TextInput value={apiKey} onChangeText={setApiKey} placeholder="Brave Search API key" placeholderTextColor="#758195" secureTextEntry style={styles.field} />
+          <Text style={styles.muted}>Search runs for current, recent, news, price, statistics and explicit lookup questions. You.com is the default (keyless, up to 100 requests/day); DuckDuckGo and SearXNG are keyless alternatives. Public instances may occasionally be unavailable.</Text>
+          {searchProvider === 'brave' ? <TextInput value={apiKey} onChangeText={setApiKey} placeholder="Brave Search API key" placeholderTextColor="#758195" secureTextEntry style={styles.field} /> : null}
           <Text style={styles.notice}>{WEB_SEARCH_NOTICE}</Text>
           <Pressable onPress={saveKey} style={styles.primary}><Text style={styles.primaryText}>Save settings</Text></Pressable>
         </ScrollView>
@@ -256,6 +272,7 @@ const styles = StyleSheet.create({
   statusRow: {flexDirection: 'row', alignItems: 'center', gap: 7},
   dot: {width: 7, height: 7, borderRadius: 5, backgroundColor: '#d39a5d'},
   dotOn: {backgroundColor: '#5fc69b'},
+  providerRow: {flexDirection: 'row', flexWrap: 'wrap', gap: 7},
   chip: {borderWidth: 1, borderColor: '#3a4655', borderRadius: 20, paddingHorizontal: 12, paddingVertical: 7, alignSelf: 'flex-start'},
   chipActive: {backgroundColor: '#233e69', borderColor: '#527fc2'},
   chipText: {color: '#aab6c5', fontSize: 11, fontWeight: '700'},
