@@ -212,7 +212,7 @@ export default function App() {
           <Pressable onPress={() => setSearchEnabled(v => !v)} style={[styles.chip, searchEnabled && styles.chipActive]}>
             <Text style={[styles.chipText, searchEnabled && styles.chipTextActive]}>{searchEnabled ? 'Automatic search ON' : 'Automatic search OFF'}</Text>
           </Pressable>
-          <Text style={styles.muted}>Search runs for current, recent, news, price, statistics and explicit lookup questions. You.com is the default (keyless, up to 100 requests/day); DuckDuckGo and SearXNG are keyless alternatives. Public instances may occasionally be unavailable.</Text>
+          <Text style={styles.muted}>Search runs for current, recent, news, price, statistics and explicit lookup questions. You.com is the default (keyless, up to 100 requests/day); DuckDuckGo and SearXNG are keyless alternatives. You.com automatically falls back to SearXNG if its MCP service is unavailable. Public instances may occasionally be unavailable.</Text>
           {searchProvider === 'brave' ? <TextInput value={apiKey} onChangeText={setApiKey} placeholder="Brave Search API key" placeholderTextColor="#758195" secureTextEntry style={styles.field} /> : null}
           <Text style={styles.notice}>{WEB_SEARCH_NOTICE}</Text>
           <Pressable onPress={saveKey} style={styles.primary}><Text style={styles.primaryText}>Save settings</Text></Pressable>
