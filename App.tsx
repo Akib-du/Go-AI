@@ -32,6 +32,9 @@ export default function App() {
   const [tab, setTab] = useState<Tab>('Chat');
   const [page, setPage] = useState<Page>('Chat');
   const [drawer, setDrawer] = useState(false);
+  const [historyQuery, setHistoryQuery] = useState('');
+  const [renameTarget, setRenameTarget] = useState<string | null>(null);
+  const [renameDraft, setRenameDraft] = useState('');
   const [chats, setChats] = useState<Chat[]>([INITIAL_CHAT]);
   const [activeChatId, setActiveChatId] = useState('welcome');
   const [input, setInput] = useState('');
@@ -96,9 +99,11 @@ export default function App() {
   }
   function openChat(chat: Chat) { setActiveChatId(chat.id); go('Chat'); }
   function renameChat(chat: Chat) {
-    Alert.prompt?.('Rename conversation', 'Enter a new title', value => {
-      if (value?.trim()) setChats(old => old.map(c => c.id === chat.id ? {...c, title: value.trim()} : c));
-    });
+    setRenameTarget(chat.id); setRenameDraft(chat.title);
+  }
+  function confirmRename() {
+    if (renameTarget && renameDraft.trim()) setChats(old => old.map(c => c.id === renameTarget ? {...c, title: renameDraft.trim()} : c));
+    setRenameTarget(null); setRenameDraft('');
   }
   function removeChat(chat: Chat) {
     Alert.alert('Delete conversation?', 'This conversation will be removed from chat history.', [
@@ -223,12 +228,12 @@ export default function App() {
   }
   function renderChats() {
     return <>{header('Chat history', <Pressable onPress={newChat} style={s.headerAction}><Text style={s.headerActionText}>＋ New</Text></Pressable>)}
-      <View style={s.searchField}><Text style={s.searchGlyph}>⌕</Text><TextInput placeholder="Search conversations…" placeholderTextColor={colors.placeholder} style={s.searchInput}/></View>
+      <View style={s.searchField}><Text style={s.searchGlyph}>⌕</Text><TextInput value={historyQuery} onChangeText={setHistoryQuery} placeholder="Search conversations…" placeholderTextColor={colors.placeholder} style={s.searchInput}/></View>
       <ScrollView contentContainerStyle={s.contentPad}>
         {section('Pinned')}
-        {orderedChats.filter(c=>c.pinned).map(c=>chatRow(c))}
+        {orderedChats.filter(c=>c.pinned && (c.title.toLowerCase().includes(historyQuery.toLowerCase()) || c.messages.some(m=>m.text.toLowerCase().includes(historyQuery.toLowerCase())))).map(c=>chatRow(c))}
         {section('Recent')}
-        {orderedChats.filter(c=>!c.pinned).map(c=>chatRow(c))}
+        {orderedChats.filter(c=>!c.pinned && (c.title.toLowerCase().includes(historyQuery.toLowerCase()) || c.messages.some(m=>m.text.toLowerCase().includes(historyQuery.toLowerCase())))).map(c=>chatRow(c))}
         {!chats.length ? <Text style={s.emptyText}>Your conversations will appear here.</Text> : null}
       </ScrollView>
     </>;
@@ -312,6 +317,7 @@ export default function App() {
       :renderAbout()}
     {(['Chat','Chats','Files','Settings'] as Page[]).includes(page) ? <View style={s.bottomNav}>{(['Chat','Chats','Files','Settings'] as Tab[]).map(t=><Pressable key={t} onPress={()=>go(t)} style={s.navItem}><Text style={[s.navIcon,page===t&&s.navActive]}>{t==='Chat'?'●':t==='Chats'?'▤':t==='Files'?'▧':'⚙'}</Text><Text style={[s.navLabel,page===t&&s.navActive]}>{t}</Text></Pressable>)}</View> : null}
     {busy && page!=='Chat' ? <View style={s.busyOverlay}><ActivityIndicator color={colors.primary}/><Text style={s.helpText}>Working…</Text></View> : null}
+    {renameTarget ? <View style={s.modalBackdrop}><View style={s.renameModal}><Text style={s.rowTitle}>Rename conversation</Text><TextInput autoFocus value={renameDraft} onChangeText={setRenameDraft} placeholder="Conversation name" placeholderTextColor={colors.placeholder} style={s.field}/><View style={s.actionsRow}><Pressable onPress={()=>{setRenameTarget(null);setRenameDraft('');}} style={s.outlineButton}><Text style={s.outlineButtonText}>Cancel</Text></Pressable><Pressable onPress={confirmRename} style={s.saveButton}><Text style={s.saveButtonText}>Save</Text></Pressable></View></View></View> : null}
   </View>;
 }
 
