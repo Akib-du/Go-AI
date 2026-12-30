@@ -168,7 +168,7 @@ export default function App() {
 
   return (
     <View style={styles.root}>
-      <StatusBar barStyle="light-content" backgroundColor="#10151d" />
+      <StatusBar barStyle="light-content" />
       <View style={styles.header}>
         <View><Text style={styles.brand}>GO AI</Text><Text style={styles.sub}>ON-DEVICE AI · RESEARCH · DOCUMENTS</Text></View>
         <Pressable onPress={() => setShowSettings(v => !v)} style={styles.settings}><Text style={styles.settingsText}>Settings</Text></Pressable>
