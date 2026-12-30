@@ -35,7 +35,9 @@
     "@react-native/typescript-config": "0.87.1",
     "@types/react": "^19.2.7",
     "typescript": "^5.9.3",
-    "@types/jest": "^29.5.14"
+    "@types/jest": "^29.5.14",
+    "@react-native-community/cli": "^20.0.0",
+    "@react-native-community/cli-platform-android": "^20.0.0"
   },
   "engines": {
     "node": ">=22.11.0"
