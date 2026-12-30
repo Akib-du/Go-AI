@@ -31,7 +31,7 @@ jobs:
           manifest = Path('android/app/src/main/AndroidManifest.xml')
           source = manifest.read_text()
           if 'libOpenCL.so' not in source:
-              source, count = re.subn(r'(<application\\b[^>]*>)', r'\\1\\n        <uses-native-library android:name="libOpenCL.so" android:required="false" />', source, count=1)
+              source, count = re.subn(r'(<application\b[^>]*>)', r'\1\n        <uses-native-library android:name="libOpenCL.so" android:required="false" />', source, count=1)
               if count != 1:
                   raise SystemExit('Could not add optional OpenCL native library declaration')
               manifest.write_text(source)
