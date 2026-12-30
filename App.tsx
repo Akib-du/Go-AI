@@ -5,7 +5,6 @@ import {
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {pick, keepLocalCopy} from '@react-native-documents/picker';
-import {BraveSearch} from './src/services/search/BraveSearch';
 import {queryNeedsResearch, researchWeb, researchPrompt} from './src/services/search/WebResearch';
 import type {SearchResult} from './src/services/search/types';
 import {generateLocalReply, isModelLoaded, loadLocalModel, unloadLocalModel, type InferenceSettings} from './src/services/models/LocalModel';
@@ -133,7 +132,7 @@ export default function App() {
       ];
       let streamed = '';
       setMessages(old => [...old, {role: 'assistant', text: '', sources}]);
-      await generateLocalReply(promptMessages, settings, token => {
+      const completedText = await generateLocalReply(promptMessages, settings, token => {
         streamed += token;
         setMessages(old => {
           const next = [...old];
@@ -142,6 +141,7 @@ export default function App() {
           return next;
         });
       });
+      if (!streamed) streamed = completedText;
       setMessages(old => {
         const next = [...old];
         const last = next[next.length - 1];
