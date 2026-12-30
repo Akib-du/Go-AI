@@ -1,4 +1,4 @@
-import {BraveSearch} from './BraveSearch';
+import {searchWeb} from './KeylessSearch';
 import type {SearchResult} from './types';
 
 export type ResearchBundle = {results: SearchResult[]; pageText: string; citations: string[]};
@@ -15,8 +15,8 @@ export function queryNeedsResearch(query: string) {
   return /\b(latest|current|today|tonight|this week|recent|news|202[5-9]|2030|price|weather|forecast|exchange rate|population|statistics|research paper|source|citation|look up|search the web)\b/i.test(query)
     || /সর্বশেষ|বর্তমান|আজকে|আজকের|সাম্প্রতিক|দাম|আবহাওয়া|তথ্যসূত্র|খুঁজে দাও/.test(query);
 }
-export async function researchWeb(query: string, apiKey: string): Promise<ResearchBundle> {
-  const response = await new BraveSearch(apiKey).search(query, 5);
+export async function researchWeb(query: string, provider: 'you' | 'duckduckgo' | 'searxng' | 'brave', apiKey = ''): Promise<ResearchBundle> {
+  const response = await searchWeb(query, provider, apiKey);
   const results = response.results.slice(0, 5);
   const pages = await Promise.all(results.slice(0, 3).map(async item => {
     try {
