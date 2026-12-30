@@ -25,6 +25,17 @@ jobs:
           mkdir -p android/app
           touch android/app/proguard-rules.pro
           grep -q 'com.rnllama' android/app/proguard-rules.pro || echo '-keep class com.rnllama.** { *; }' >> android/app/proguard-rules.pro
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          manifest = Path('android/app/src/main/AndroidManifest.xml')
+          source = manifest.read_text()
+          if 'libOpenCL.so' not in source:
+              source, count = re.subn(r'(<application\\b[^>]*>)', r'\\1\\n        <uses-native-library android:name="libOpenCL.so" android:required="false" />', source, count=1)
+              if count != 1:
+                  raise SystemExit('Could not add optional OpenCL native library declaration')
+              manifest.write_text(source)
+          PY
       - name: Install JavaScript dependencies
         run: npm install --no-audit --no-fund
       - name: TypeScript validation
