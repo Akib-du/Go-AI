@@ -8,5 +8,5 @@ export type SearchResult = {
 export type SearchResponse = {
   query: string;
   results: SearchResult[];
-  provider: 'brave';
+  provider: 'you' | 'duckduckgo' | 'searxng' | 'brave';
 };
